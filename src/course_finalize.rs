@@ -8,6 +8,7 @@ use crate::catalog_quality::validate_content_quality;
 use crate::catalog_reviewed_stage_apply::apply_reviewed_stage_templates;
 use crate::catalog_stories::validate_story_bank_coverage;
 use crate::course::CoursePack;
+use crate::embedded_course::apply_foundation_display_titles;
 use crate::stage_assessment::append_required_stage_assessments;
 use crate::validator::validate_course;
 
@@ -25,6 +26,7 @@ pub fn finalize_course_with_options(
     apply_reviewed_stage_templates(course);
     formalize_generated_lessons(course);
     append_required_stage_assessments(course);
+    apply_foundation_display_titles(course);
     validate_finalized_course_with_options(course, require_llm_readings)
 }
 

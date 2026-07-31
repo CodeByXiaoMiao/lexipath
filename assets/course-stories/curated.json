@@ -95,7 +95,7 @@
   },
   {
     "lesson_id": "ogden-unit-002",
-    "title": "盒子里的一顿饭",
+    "title": "打不开的餐盒",
     "level": "A1",
     "characters": [
       "Tom",
@@ -103,15 +103,15 @@
     ],
     "sentences": [
       "Tom and Anna sit under the arch.",
-      "A warm meal is ready in the box.",
-      "The meal is for them, not the ant, so the box stays closed.",
-      "Part of it is in a box.",
-      "Tom tries to be brave, but the box will not open.",
+      "A warm meal is ready for them in the box.",
+      "The meal is inside, but the box stays closed.",
+      "Part of the meal is in the box, and part is on the table.",
+      "Tom tries to be brave, but he cannot open the box.",
       "Anna uses humour to make him smile.",
       "Humour is part of their plan.",
       "The key is by the box.",
       "The box opens, and the meal is for all.",
-      "They are happy to be together by the box."
+      "They are happy to be together after the meal."
     ],
     "paragraphs": [
       {"start": 0, "end": 3},
@@ -120,21 +120,21 @@
     ],
     "translations": [
       "汤姆和安娜坐在拱门下。",
-      "一顿热饭已经为他们准备好了。",
-      "这顿饭是给他们的，不是给蚂蚁的。",
-      "其中一部分放在一个关着的盒子里。",
-      "汤姆努力鼓起勇气，可盒子就是打不开。",
+      "一顿热饭装在盒子里，已经为他们准备好了。",
+      "饭就在里面，但盒子仍然关着。",
+      "一部分饭在盒子里，另一部分放在桌上。",
+      "汤姆努力鼓起勇气，却还是打不开盒子。",
       "安娜用幽默逗汤姆笑。",
       "她的幽默也是他们计划的一部分。",
-      "钥匙就在桌子旁边。",
+      "钥匙就在盒子旁边。",
       "盒子打开了，饭是给大家的。",
-      "他们很高兴能在一起。"
+      "饭后，他们很高兴还能待在一起。"
     ],
     "arc": {
       "setup_sentence": 0,
-      "goal_sentence": 2,
-      "problem_sentence": 3,
-      "attempt_sentences": [4, 5],
+      "goal_sentence": 1,
+      "problem_sentence": 2,
+      "attempt_sentences": [3, 4],
       "turn_sentence": 7,
       "reveal_sentence": 8,
       "resolution_sentence": 9
@@ -142,7 +142,7 @@
   },
   {
     "lesson_id": "ogden-unit-003",
-    "title": "门边的表格",
+    "title": "寻找遗失的表格",
     "level": "A1",
     "characters": [
       "Tom",
@@ -171,7 +171,7 @@
       "安娜可以说，表格不见了。",
       "汤姆在桌子旁边找，却什么也没找到。",
       "他们带着钥匙从桌边走开。",
-      "安娜可以说，钥匙就在这里。",
+      "安娜说，他们找对了钥匙。",
       "汤姆和安娜一起打开了盒子。",
       "书在里面，但表格压在下面。",
       "他们从盒子里拿出表格。",
@@ -249,8 +249,8 @@
       "The box is heavy, so Tom stops.",
       "Anna takes food out; it is light.",
       "When they reach the room, the door is closed.",
-      "They need a key, but Tom looks.",
-      "If Anna finds it, they can go in, so they hurry.",
+      "They need a key, but Tom cannot find it.",
+      "If Anna finds it, they can go in, so she hurries.",
       "When she returns, Tom can take the box up.",
       "They share some food with the ant."
     ],
@@ -266,9 +266,9 @@
       "盒子很重，所以汤姆停了下来。",
       "安娜拿出一些食物，盒子就变轻了。",
       "他们到房间时，门关着。",
-      "他们需要钥匙，所以汤姆找了起来。",
-      "如果安娜找到钥匙，他们就能进去。",
-      "她回来时，汤姆把盒子搬了上去。",
+      "他们需要一把钥匙，但汤姆没能找到。",
+      "如果安娜找到钥匙，他们就能进去，所以她加快了脚步。",
+      "她回来时，汤姆终于可以把盒子搬上楼。",
       "他们和蚂蚁分享了一些食物。"
     ],
     "arc": {

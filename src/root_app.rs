@@ -272,43 +272,49 @@ impl RootApp {
                 ui.label(
                     egui::RichText::new("LEXIPATH")
                         .strong()
+                        .size(17.0)
                         .color(egui::Color32::from_rgb(45, 212, 191)),
+                );
+                ui.label(
+                    egui::RichText::new("固定学习计划")
+                        .size(12.0)
+                        .color(egui::Color32::from_rgb(148, 163, 184)),
                 );
                 ui.separator();
                 if ui
-                    .small_button(if self.show_window_settings { "窗口" } else { "窗口" })
+                    .selectable_label(self.show_window_settings, "窗口设置")
                     .clicked()
                 {
                     self.show_window_settings = !self.show_window_settings;
                 }
                 if ui
-                    .small_button("进度")
+                    .selectable_label(self.show_progress_settings, "学习进度")
                     .clicked()
                 {
                     self.show_progress_settings = !self.show_progress_settings;
                     self.refresh_progress_inputs();
                 }
-                ui.separator();
-                ui.label(
-                    egui::RichText::new("窗口保持置顶")
-                        .size(13.0)
-                        .color(egui::Color32::from_rgb(148, 163, 184)),
-                );
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     ui.label(
                         egui::RichText::new(self.active_progress_summary())
                             .size(13.0)
                             .color(egui::Color32::from_rgb(148, 163, 184)),
                     );
-                });
-                if self.pointer_faded {
                     ui.separator();
                     ui.label(
-                        egui::RichText::new("窗口已隐藏")
-                            .size(13.0)
-                            .color(egui::Color32::from_rgb(148, 163, 184)),
+                        egui::RichText::new("● 始终置顶")
+                            .size(12.0)
+                            .color(egui::Color32::from_rgb(45, 212, 191)),
                     );
-                }
+                    if self.pointer_faded {
+                        ui.separator();
+                        ui.label(
+                            egui::RichText::new("窗口已隐藏")
+                                .size(12.0)
+                                .color(egui::Color32::from_rgb(148, 163, 184)),
+                        );
+                    }
+                });
             });
             if self.show_window_settings {
                 ui.separator();

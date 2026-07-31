@@ -7,11 +7,10 @@ pub fn add_daily_combined_readings(stage: &mut Stage) {
         }
 
         let first_unit_reading = pair[0].reading.sentences.clone();
-        pair[1].reading.title = "当日综合零生词阅读".to_owned();
-        pair[1]
-            .reading
-            .sentences
-            .extend(first_unit_reading);
+        let second_unit_reading = std::mem::take(&mut pair[1].reading.sentences);
+        pair[1].reading.title = "当日综合阅读 · 单元 A + B".to_owned();
+        pair[1].reading.sentences = first_unit_reading;
+        pair[1].reading.sentences.extend(second_unit_reading);
     }
 }
 
@@ -35,7 +34,7 @@ mod tests {
     }
 
     #[test]
-    fn second_unit_reuses_first_unit_reading() {
+    fn second_unit_combines_readings_in_learning_order() {
         let mut stage = Stage {
             id: "a1".to_owned(),
             title: "A1".to_owned(),
@@ -44,7 +43,7 @@ mod tests {
 
         add_daily_combined_readings(&mut stage);
 
-        assert_eq!(stage.lessons[1].reading.sentences, ["B.", "A."]);
-        assert_eq!(stage.lessons[1].reading.title, "当日综合零生词阅读");
+        assert_eq!(stage.lessons[1].reading.sentences, ["A.", "B."]);
+        assert_eq!(stage.lessons[1].reading.title, "当日综合阅读 · 单元 A + B");
     }
 }

@@ -18,6 +18,30 @@ const MUTED: egui::Color32 = egui::Color32::from_rgb(148, 163, 184);
 const ACCENT: egui::Color32 = egui::Color32::from_rgb(45, 212, 191);
 const ACCENT_SOFT: egui::Color32 = egui::Color32::from_rgb(20, 78, 82);
 
+fn phase_name(phase: Phase) -> &'static str {
+    match phase {
+        Phase::LearnWords => "新词学习",
+        Phase::Recognition => "词义识别",
+        Phase::Listening => "听音识词",
+        Phase::Sentences => "句子训练",
+        Phase::Reading => "情境阅读",
+        Phase::Comprehension => "阅读理解",
+        Phase::Complete => "完成本课",
+    }
+}
+
+fn phase_step(phase: Phase) -> usize {
+    match phase {
+        Phase::LearnWords => 0,
+        Phase::Recognition => 1,
+        Phase::Listening => 2,
+        Phase::Sentences => 3,
+        Phase::Reading => 4,
+        Phase::Comprehension => 5,
+        Phase::Complete => 6,
+    }
+}
+
 fn content_frame() -> egui::Frame {
     egui::Frame::new()
         .fill(SURFACE)
@@ -30,6 +54,33 @@ fn primary_button(label: impl Into<egui::WidgetText>) -> egui::Button<'static> {
         .fill(ACCENT)
         .corner_radius(egui::CornerRadius::same(10))
         .min_size(egui::vec2(128.0, 40.0))
+}
+
+fn audio_button(label: impl Into<egui::WidgetText>) -> egui::Button<'static> {
+    egui::Button::new(label)
+        .fill(ACCENT_SOFT)
+        .stroke(egui::Stroke::new(1.0, ACCENT))
+        .corner_radius(egui::CornerRadius::same(10))
+        .min_size(egui::vec2(128.0, 40.0))
+}
+
+fn activity_frame() -> egui::Frame {
+    egui::Frame::new()
+        .fill(BACKGROUND)
+        .corner_radius(egui::CornerRadius::same(14))
+        .inner_margin(egui::Margin::same(18))
+}
+
+fn phase_title(phase: Phase, reading_title: &str) -> String {
+    match phase {
+        Phase::LearnWords => "认识今日新词".to_owned(),
+        Phase::Recognition => "确认核心词义".to_owned(),
+        Phase::Listening => "听音识词".to_owned(),
+        Phase::Sentences => "在句子中掌握用法".to_owned(),
+        Phase::Reading => reading_title.to_owned(),
+        Phase::Comprehension => "完成阅读理解".to_owned(),
+        Phase::Complete => "本课学习完成".to_owned(),
+    }
 }
 
 pub struct LexiPathApp {
@@ -82,12 +133,17 @@ impl LexiPathApp {
     }
 
     pub fn current_lesson_number(&self) -> usize {
-        self.lesson_number_by_id(&self.session.lesson().id).unwrap_or(1)
+        self.lesson_number_by_id(&self.session.lesson().id)
+            .unwrap_or(1)
     }
 
     pub fn current_lesson_label(&self) -> String {
         let number = self.current_lesson_number();
-        format!("第 {number} / {} 课：{}", self.lesson_count(), self.session.lesson().title)
+        format!(
+            "第 {number} / {} 课：{}",
+            self.lesson_count(),
+            self.session.lesson().title
+        )
     }
 
     pub fn continue_after_daily_limit(&mut self) {
@@ -160,6 +216,80 @@ impl LexiPathApp {
             .flat_map(|stage| stage.lessons.iter())
             .position(|lesson| lesson.id == lesson_id)
             .map(|index| index + 1)
+    }
+
+    fn current_stage_title(&self) -> &str {
+        let lesson_id = &self.session.lesson().id;
+        self.course
+            .stages
+            .iter()
+            .find(|stage| stage.lessons.iter().any(|lesson| &lesson.id == lesson_id))
+            .map(|stage| stage.title.as_str())
+            .unwrap_or("固定课程")
+    }
+
+    fn show_course_header(&self, ui: &mut egui::Ui) {
+        let lesson = self.session.lesson();
+        let phase = self.session.phase();
+        let step = phase_step(phase);
+
+        ui.horizontal(|ui| {
+            ui.label(
+                egui::RichText::new(&self.course.title)
+                    .size(13.0)
+                    .color(ACCENT),
+            );
+            ui.separator();
+            ui.label(
+                egui::RichText::new(self.current_stage_title())
+                    .size(13.0)
+                    .color(MUTED),
+            );
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                ui.label(
+                    egui::RichText::new(format!(
+                        "第 {} / {} 课",
+                        self.current_lesson_number(),
+                        self.lesson_count()
+                    ))
+                    .size(13.0)
+                    .color(MUTED),
+                );
+            });
+        });
+        ui.add_space(8.0);
+        ui.label(
+            egui::RichText::new(format!("今日任务 · {}", phase_name(phase)))
+                .size(12.0)
+                .color(ACCENT),
+        );
+        ui.heading(
+            egui::RichText::new(phase_title(phase, &lesson.reading.title))
+                .size(26.0)
+                .color(TEXT),
+        );
+        ui.label(
+            egui::RichText::new(format!(
+                "{}  ·  {} 个新词  ·  {} 个句型  ·  {} 句阅读",
+                lesson.title,
+                lesson.new_words.len(),
+                lesson.sentences.len(),
+                lesson.reading.sentences.len()
+            ))
+            .size(13.0)
+            .color(MUTED),
+        );
+        ui.add_space(10.0);
+        let progress_width = ui.available_width();
+        ui.add(
+            egui::ProgressBar::new((step + 1) as f32 / 7.0)
+                .desired_width(progress_width)
+                .fill(ACCENT)
+                .text(format!("学习进度 {} / 7", step + 1)),
+        );
+        ui.add_space(14.0);
+        ui.separator();
+        ui.add_space(14.0);
     }
 
     fn load_next_available(&mut self) {
@@ -266,20 +396,22 @@ impl LexiPathApp {
             .inner_margin(egui::Margin::same(18))
             .show(ui, |ui| {
                 ui.heading(egui::RichText::new(&word.text).size(36.0).color(TEXT));
-                ui.label(egui::RichText::new(safe_ipa(&word.ipa)).size(22.0).color(ACCENT));
+                ui.label(
+                    egui::RichText::new(safe_ipa(&word.ipa))
+                        .size(22.0)
+                        .color(ACCENT),
+                );
                 ui.label(egui::RichText::new(&word.meaning).size(19.0).color(TEXT));
             });
         ui.add_space(14.0);
-        if ui.add(primary_button("▶  播放单词")).clicked() {
+        if ui.add(audio_button("▶  播放单词")).clicked() {
             self.speak(&word.text);
             self.session.mark_word_audio_played();
         }
         let phrase_translation = self
             .translations
             .sentence(self.session.lesson(), &word.phrase)
-            .trim_end_matches(|character| {
-                matches!(character, '。' | '！' | '？' | '.' | '!' | '?')
-            })
+            .trim_end_matches(|character| matches!(character, '。' | '！' | '？' | '.' | '!' | '?'))
             .to_owned();
         ui.horizontal_wrapped(|ui| {
             ui.label(format!("词组：{}", word.phrase));
@@ -327,8 +459,13 @@ impl LexiPathApp {
             return;
         };
         ui.label(egui::RichText::new("核心含义").size(13.0).color(ACCENT));
-        ui.heading(egui::RichText::new(&word.text).size(30.0).color(TEXT));
-        ui.label(egui::RichText::new("选择最符合当前词义的选项").color(MUTED));
+        ui.add_space(4.0);
+        activity_frame().show(ui, |ui| {
+            ui.vertical_centered(|ui| {
+                ui.heading(egui::RichText::new(&word.text).size(34.0).color(TEXT));
+                ui.label(egui::RichText::new("选择最符合当前词义的选项").color(MUTED));
+            });
+        });
         ui.add_space(8.0);
         self.show_answer_buttons(ui, options, correct, true);
     }
@@ -339,16 +476,24 @@ impl LexiPathApp {
         };
         let text = self.session.lesson().new_words[index].text.clone();
         ui.label(egui::RichText::new("听力训练").size(13.0).color(ACCENT));
-        ui.heading(egui::RichText::new("听音识词").size(30.0).color(TEXT));
-        if ui.add(primary_button("▶  播放音频")).clicked() {
-            self.speak(&text);
-            self.session.mark_current_audio_played();
-        }
+        ui.add_space(4.0);
+        activity_frame().show(ui, |ui| {
+            ui.vertical_centered(|ui| {
+                ui.label(egui::RichText::new("先听，再写出你听到的单词").color(MUTED));
+                ui.add_space(8.0);
+                if ui.add(audio_button("▶  播放音频")).clicked() {
+                    self.speak(&text);
+                    self.session.mark_current_audio_played();
+                }
+            });
+        });
         let enabled = self.session.current_audio_played();
-        ui.label(egui::RichText::new("播放后输入你听到的英文词").color(MUTED));
+        ui.add_space(8.0);
         ui.add_enabled(
             enabled,
-            egui::TextEdit::singleline(&mut self.listening_answer).hint_text("英文输入"),
+            egui::TextEdit::singleline(&mut self.listening_answer)
+                .hint_text("输入英文单词")
+                .desired_width(ui.available_width()),
         );
         if ui
             .add_enabled(enabled, primary_button("提交答案"))
@@ -380,121 +525,145 @@ impl LexiPathApp {
             return;
         };
         ui.label(egui::RichText::new("句子训练").size(13.0).color(ACCENT));
-        ui.heading(egui::RichText::new(&sentence.text).size(26.0).color(TEXT));
-        if ui.add(primary_button("▶  播放句子")).clicked() {
-            self.speak(&sentence.text);
-            self.session.mark_current_audio_played();
-        }
-        self.show_answer_buttons(
-            ui,
-            options,
-            correct,
-            self.session.current_audio_played(),
-        );
+        ui.add_space(4.0);
+        activity_frame().show(ui, |ui| {
+            ui.heading(egui::RichText::new(&sentence.text).size(25.0).color(TEXT));
+            ui.add_space(8.0);
+            if ui.add(audio_button("▶  播放句子")).clicked() {
+                self.speak(&sentence.text);
+                self.session.mark_current_audio_played();
+            }
+        });
+        ui.add_space(8.0);
+        self.show_answer_buttons(ui, options, correct, self.session.current_audio_played());
     }
 
     fn show_reading(&mut self, ui: &mut egui::Ui) {
         let lesson = self.session.lesson().clone();
         let is_assessment = lesson.is_stage_assessment();
-        ui.label(egui::RichText::new("阅读工作台").size(13.0).color(ACCENT));
-        ui.heading(egui::RichText::new(&lesson.reading.title).size(27.0).color(TEXT));
+        ui.horizontal_wrapped(|ui| {
+            ui.label(egui::RichText::new("阅读工作台").size(13.0).color(ACCENT));
+            ui.separator();
+            ui.label(
+                egui::RichText::new(if is_assessment {
+                    "分段通读 · 逐句翻译 · 全文朗读"
+                } else {
+                    "点击句子查看翻译 · 支持单句朗读"
+                })
+                .color(MUTED),
+            );
+        });
         if is_assessment {
             let word_count = tokenize(&lesson.full_reading_text()).len();
             ui.label(format!(
                 "Ogden 阶段结业阅读：约 {word_count} 词，{} 道理解题。全文只使用已经学过的词。",
                 lesson.reading.questions.len()
             ));
-        } else {
-            ui.label(egui::RichText::new("连续段落 · 逐句翻译 · 单句朗读").color(MUTED));
+            ui.label(
+                egui::RichText::new("建议先分段通读，再播放全文，最后进入理解测试。").color(MUTED),
+            );
         }
+        ui.add_space(8.0);
         ui.separator();
 
-        let reserved_height = if is_assessment { 145.0 } else { 120.0 };
-        let reading_height = (ui.available_height() - reserved_height).max(150.0);
-        egui::ScrollArea::vertical()
-            .max_height(reading_height)
-            .auto_shrink([false, false])
-            .show(ui, |ui| {
-                if is_assessment {
-                    for (index, sentence) in lesson.reading.sentences.iter().enumerate() {
-                        if index % 12 == 0 {
-                            if index > 0 {
-                                ui.add_space(10.0);
-                            }
-                            ui.strong(format!("第 {} 段", index / 12 + 1));
+        ui.scope(|ui| {
+            if is_assessment {
+                for (index, sentence) in lesson.reading.sentences.iter().enumerate() {
+                    if index % 12 == 0 {
+                        if index > 0 {
+                            ui.add_space(10.0);
                         }
-                        let translation = self.translations.sentence(&lesson, sentence);
-                        ui.horizontal_wrapped(|ui| {
-                            ui.label(egui::RichText::new(sentence).size(19.0));
-                            if ui.small_button("▶").clicked() {
-                                self.speak(sentence);
-                            }
-                        });
-                        ui.label(egui::RichText::new(translation).size(16.0).weak());
-                        ui.add_space(5.0);
+                        ui.strong(format!("第 {} 段", index / 12 + 1));
                     }
-                } else {
-                    let ranges = curated_paragraph_ranges(
-                        &lesson.id,
-                        lesson.reading.sentences.len(),
-                    );
-                    for (paragraph_index, (start, end)) in ranges.iter().enumerate() {
-                        ui.group(|ui| {
-                            ui.horizontal_wrapped(|ui| {
-                                for index in *start..*end {
-                                    let sentence = &lesson.reading.sentences[index];
-                                    let selected = self.selected_reading_sentence == Some(index);
+                    let translation = self.translations.sentence(&lesson, sentence);
+                    ui.horizontal_wrapped(|ui| {
+                        if ui.small_button("▶").clicked() {
+                            self.speak(sentence);
+                        }
+                        ui.label(egui::RichText::new(sentence).size(19.0));
+                    });
+                    ui.label(egui::RichText::new(translation).size(16.0).weak());
+                    ui.add_space(5.0);
+                }
+            } else {
+                let ranges = curated_paragraph_ranges(&lesson.id, lesson.reading.sentences.len());
+                for (paragraph_index, (start, end)) in ranges.iter().enumerate() {
+                    egui::Frame::new()
+                        .fill(BACKGROUND)
+                        .corner_radius(egui::CornerRadius::same(10))
+                        .inner_margin(egui::Margin::same(12))
+                        .show(ui, |ui| {
+                            ui.label(
+                                egui::RichText::new(format!("第 {} 段", paragraph_index + 1))
+                                    .size(12.0)
+                                    .color(ACCENT),
+                            );
+                            ui.add_space(4.0);
+                            for index in *start..*end {
+                                let sentence = &lesson.reading.sentences[index];
+                                let selected = self.selected_reading_sentence == Some(index);
+                                ui.horizontal_wrapped(|ui| {
+                                    ui.label(
+                                        egui::RichText::new(format!("{:02}", index + 1))
+                                            .size(12.0)
+                                            .color(MUTED),
+                                    );
+                                    if ui.small_button("▶").clicked() {
+                                        self.speak(sentence);
+                                    }
                                     if ui
                                         .selectable_label(
                                             selected,
-                                            egui::RichText::new(sentence).size(19.0),
+                                            egui::RichText::new(sentence).size(18.0),
                                         )
                                         .clicked()
                                     {
                                         self.selected_reading_sentence = Some(index);
                                     }
-                                    if ui.small_button("▶").clicked() {
-                                        self.speak(sentence);
-                                    }
-                                    ui.add_space(4.0);
-                                }
-                            });
-                            if let Some(index) = self.selected_reading_sentence {
-                                if *start <= index && index < *end {
-                                    let sentence = &lesson.reading.sentences[index];
+                                });
+                                if selected {
                                     let translation = self.translations.sentence(&lesson, sentence);
                                     ui.label(
-                                        egui::RichText::new(translation)
+                                        egui::RichText::new(format!("译文：{translation}"))
                                             .size(16.0)
-                                            .weak(),
+                                            .color(MUTED),
                                     );
+                                }
+                                if index + 1 < *end {
+                                    ui.add_space(6.0);
                                 }
                             }
                         });
-                        if paragraph_index + 1 < ranges.len() {
-                            ui.add_space(10.0);
-                        }
+                    if paragraph_index + 1 < ranges.len() {
+                        ui.add_space(8.0);
                     }
                 }
-            });
+            }
+        });
 
+        ui.add_space(8.0);
         ui.separator();
-        if ui.add(primary_button("▶  播放全文")).clicked() {
-            self.speak(&lesson.full_reading_text());
-            self.session.mark_reading_audio_played();
-        }
-        let enabled = self.session.reading_audio_played();
         let next_label = if is_assessment {
             "进入阶段结业测试"
         } else {
             "进入阅读理解"
         };
-        if ui
-            .add_enabled(enabled, primary_button(next_label))
-            .clicked()
-        {
-            self.session.finish_reading();
-        }
+        ui.horizontal_wrapped(|ui| {
+            if ui.add(audio_button("▶  播放全文")).clicked() {
+                self.speak(&lesson.full_reading_text());
+                self.session.mark_reading_audio_played();
+            }
+            let enabled = self.session.reading_audio_played();
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                if ui
+                    .add_enabled(enabled, primary_button(next_label))
+                    .clicked()
+                {
+                    self.session.finish_reading();
+                }
+            });
+        });
+        let enabled = self.session.reading_audio_played();
         if !enabled {
             ui.label(egui::RichText::new("必须至少播放一次全文。").color(MUTED));
         }
@@ -504,18 +673,35 @@ impl LexiPathApp {
         let Some(question) = self.session.current_question().cloned() else {
             return;
         };
-        ui.heading(if self.session.lesson().is_stage_assessment() {
-            "阶段结业阅读理解"
-        } else {
-            "阅读理解"
+        ui.label(
+            egui::RichText::new(if self.session.lesson().is_stage_assessment() {
+                "阶段结业测试"
+            } else {
+                "理解检查"
+            })
+            .size(13.0)
+            .color(ACCENT),
+        );
+        ui.add_space(4.0);
+        activity_frame().show(ui, |ui| {
+            ui.label(egui::RichText::new(&question.prompt).size(22.0).color(TEXT));
         });
-        ui.label(&question.prompt);
+        ui.add_space(8.0);
         for (index, option) in question.options.iter().enumerate() {
             ui.horizontal(|ui| {
                 if ui.small_button("▶").clicked() {
                     self.speak(option);
                 }
-                if ui.button(option).clicked() {
+                let option_width = ui.available_width();
+                let option_label = format!("{}  {option}", (b'A' + index as u8) as char);
+                if ui
+                    .add(
+                        egui::Button::new(option_label)
+                            .corner_radius(egui::CornerRadius::same(10))
+                            .min_size(egui::vec2(option_width, 44.0)),
+                    )
+                    .clicked()
+                {
                     let result = self
                         .session
                         .answer_current(index, question.correct_index);
@@ -541,11 +727,13 @@ impl LexiPathApp {
     ) {
         let correct_text = options.get(correct_index).cloned().unwrap_or_default();
         for (index, option) in options.into_iter().enumerate() {
+            let option_width = ui.available_width();
+            let option_label = format!("{}  {option}", (b'A' + index as u8) as char);
             if ui
                 .add_enabled(
                     enabled,
-                    egui::Button::new(&option)
-                        .min_size(egui::vec2(0.0, 42.0))
+                    egui::Button::new(option_label)
+                        .min_size(egui::vec2(option_width, 44.0))
                         .corner_radius(egui::CornerRadius::same(10)),
                 )
                 .clicked()
@@ -568,28 +756,39 @@ impl LexiPathApp {
 
     fn show_complete(&mut self, ui: &mut egui::Ui) {
         let is_assessment = self.session.lesson().is_stage_assessment();
-        ui.heading(if is_assessment {
+        ui.label(egui::RichText::new("学习成果").size(13.0).color(ACCENT));
+        ui.heading(egui::RichText::new(if is_assessment {
             "Ogden 阶段总结阅读已通过"
         } else {
-            "本项最终正确率 100%"
-        });
-        ui.label(format!(
-            "首次作答正确率：{:.0}%",
-            self.session.first_attempt_accuracy() * 100.0
-        ));
+            "本课练习已全部掌握"
+        }));
+        ui.add_space(8.0);
+        let accuracy = self.session.first_attempt_accuracy();
+        let progress_width = ui.available_width();
+        ui.add(
+            egui::ProgressBar::new(accuracy)
+                .desired_width(progress_width)
+                .fill(ACCENT)
+                .text(format!("首次作答正确率 {:.0}%", accuracy * 100.0)),
+        );
+        ui.add_space(14.0);
         let button = if is_assessment {
             "完成并解锁 Oxford"
         } else {
             "保存并继续固定计划"
         };
-        if ui.button(button).clicked() {
+        if ui.add(primary_button(button)).clicked() {
             self.commit_and_continue();
         }
     }
 
     fn show_finished(&mut self, ui: &mut egui::Ui) {
+        ui.label(egui::RichText::new("✓").size(38.0).color(ACCENT));
         ui.heading("当前计划已完成");
-        ui.label("没有到期复习。未来复习到期后，重新打开软件即可继续。");
+        ui.label(
+            egui::RichText::new("现在没有到期复习。新的复习到期后，重新打开软件即可继续。")
+                .color(MUTED),
+        );
     }
 }
 
@@ -602,34 +801,46 @@ impl eframe::App for LexiPathApp {
                     .inner_margin(egui::Margin::symmetric(22, 9)),
             )
             .show(context, |ui| {
-                ui.label(egui::RichText::new(&self.status).size(13.0).color(MUTED));
+                ui.horizontal(|ui| {
+                    ui.label(egui::RichText::new("●").size(9.0).color(ACCENT));
+                    ui.label(egui::RichText::new(&self.status).size(13.0).color(MUTED));
+                });
             });
 
         egui::CentralPanel::default()
             .frame(egui::Frame::new().fill(BACKGROUND))
             .show(context, |ui| {
-            let available = ui.available_size();
-            let card_width = available.x.min(820.0);
-            let top_space = ((available.y - 640.0).max(0.0) * 0.5).min(72.0);
-            ui.add_space(top_space);
-            ui.vertical_centered(|ui| {
-                ui.set_width(card_width);
-                content_frame().show(ui, |ui| {
-                    if self.course_finished {
-                        self.show_finished(ui);
-                        return;
-                    }
-                    match self.session.phase() {
-                        Phase::LearnWords => self.show_learn_words(ui),
-                        Phase::Recognition => self.show_recognition(ui),
-                        Phase::Listening => self.show_listening(ui),
-                        Phase::Sentences => self.show_sentences(ui),
-                        Phase::Reading => self.show_reading(ui),
-                        Phase::Comprehension => self.show_comprehension(ui),
-                        Phase::Complete => self.show_complete(ui),
-                    }
-                });
+                let target_width = if matches!(self.session.phase(), Phase::Reading) {
+                    940.0
+                } else {
+                    780.0
+                };
+                egui::ScrollArea::vertical()
+                    .auto_shrink([false, false])
+                    .show(ui, |ui| {
+                        let card_width = (ui.available_width() - 32.0).max(320.0).min(target_width);
+                        ui.add_space(16.0);
+                        ui.vertical_centered(|ui| {
+                            ui.set_width(card_width);
+                            content_frame().show(ui, |ui| {
+                                if self.course_finished {
+                                    self.show_finished(ui);
+                                    return;
+                                }
+                                self.show_course_header(ui);
+                                match self.session.phase() {
+                                    Phase::LearnWords => self.show_learn_words(ui),
+                                    Phase::Recognition => self.show_recognition(ui),
+                                    Phase::Listening => self.show_listening(ui),
+                                    Phase::Sentences => self.show_sentences(ui),
+                                    Phase::Reading => self.show_reading(ui),
+                                    Phase::Comprehension => self.show_comprehension(ui),
+                                    Phase::Complete => self.show_complete(ui),
+                                }
+                            });
+                        });
+                        ui.add_space(20.0);
+                    });
             });
-        });
     }
 }

@@ -13,7 +13,7 @@ pub fn load() -> anyhow::Result<CoursePack> {
         .context("executable has no parent directory")?
         .join("course.json");
 
-    let course = if external_path.exists() {
+    let mut course = if external_path.exists() {
         let data = fs::read(&external_path)
             .with_context(|| format!("failed to read {}", external_path.display()))?;
         serde_json::from_slice(&data)
@@ -21,6 +21,7 @@ pub fn load() -> anyhow::Result<CoursePack> {
     } else {
         embedded_course::load()?
     };
+    embedded_course::apply_foundation_display_titles(&mut course);
 
     Ok(course)
 }
